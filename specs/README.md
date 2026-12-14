@@ -9,6 +9,7 @@ specs/
     plan.md    HOW we build it (files, data, functions, tests)
     tasks.md   Small steps in order, each with a check
   02-stock/
+  05-ui-ux/      the look of all 5 screens (UI/UX)
   ...
 ```
 
