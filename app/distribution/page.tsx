@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { ITEMS, maskCnic, type Item } from "@/lib/ration-desk";
 import { useDesk } from "../use-desk";
+import { Banner, Card, Field, Loading, LowStock, PageHeader } from "../ui";
 
 const UNITS: Record<Item, string> = {
   flour: "kg",
@@ -35,6 +36,7 @@ export default function DistributionPage() {
   const [date, setDate] = useState(today);
   const [slip, setSlip] = useState<Slip | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const cnicInput = useRef<HTMLInputElement | null>(null);
 
   function give(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -56,6 +58,7 @@ export default function DistributionPage() {
       setError(null);
       setCnic("");
       save();
+      cnicInput.current?.focus(); // ready for the next family (U14)
     } else {
       setSlip(null);
       setError(result.ok ? "Something went wrong. The family was not found." : result.error);
@@ -67,77 +70,94 @@ export default function DistributionPage() {
   const low = desk?.getLowStockItems() ?? [];
 
   return (
-    <main>
-      <h1>Distribution</h1>
-      <p>Enter the CNIC and give the monthly ration. One ration for each family in a month.</p>
+    <>
+      <PageHeader
+        title="Distribution"
+        intro="Enter the CNIC and give the monthly ration. One ration for each family in a month."
+      />
 
-      <form onSubmit={give} style={{ display: "flex", gap: "8px", alignItems: "end", flexWrap: "wrap" }}>
-        <label>
-          CNIC (like 42101-1234567-1)
-          <input value={cnic} onChange={(e) => setCnic(e.target.value)} style={{ width: "180px" }} />
-        </label>
-        <label>
-          Date
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </label>
-        <button type="submit">Give ration</button>
-      </form>
+      <Card title="Give ration">
+        <form onSubmit={give} noValidate>
+          <div className="form-grid">
+            <div className="form-row">
+              <Field
+                id="cnic"
+                label="CNIC"
+                hint="Like 42101-1234567-1"
+                value={cnic}
+                onChange={setCnic}
+                inputRef={cnicInput}
+              />
+              <Field id="date" label="Date" type="date" value={date} onChange={setDate} />
+            </div>
+            {error ? <Banner kind="bad" text={error} /> : null}
+            <div>
+              <button type="submit" className="btn-main">
+                Give ration
+              </button>
+            </div>
+          </div>
+        </form>
+      </Card>
 
-      {error && (
-        <p role="alert" style={{ marginTop: "16px", padding: "8px 12px", border: "1px solid #c62828", color: "#c62828" }}>
-          {error}
-        </p>
-      )}
-
-      {slip && (
-        <section style={{ marginTop: "16px", padding: "12px", border: "1px solid #2e7d32" }}>
-          <h2 style={{ margin: "0 0 8px" }}>Slip {slip.number}</h2>
-          <p style={{ margin: "4px 0" }}>Name: {slip.name}</p>
-          <p style={{ margin: "4px 0" }}>CNIC: {slip.cnic}</p>
-          <p style={{ margin: "4px 0" }}>Area: {slip.area}</p>
-          <p style={{ margin: "4px 0" }}>Date: {slip.date}</p>
-          <p style={{ margin: "4px 0" }}>Package: {slip.size}</p>
-          <p style={{ margin: "4px 0" }}>
+      {slip ? (
+        <Card title="Ration slip">
+          <p className="slip-number">{slip.number}</p>
+          <p className="slip-line">
+            <span className="slip-name">Name: </span>
+            {slip.name}
+          </p>
+          <p className="slip-line">
+            <span className="slip-name">CNIC: </span>
+            {slip.cnic}
+          </p>
+          <p className="slip-line">
+            <span className="slip-name">Area: </span>
+            {slip.area}
+          </p>
+          <p className="slip-line">
+            <span className="slip-name">Date: </span>
+            {slip.date}
+          </p>
+          <p className="slip-line">
+            <span className="slip-name">Package: </span>
+            {slip.size}
+          </p>
+          <p className="slip-line">
+            <span className="slip-name">Items: </span>
             {ITEMS.map((item) => `${item} ${slip.package[item]} ${UNITS[item]}`).join(", ")}
           </p>
-        </section>
-      )}
+        </Card>
+      ) : null}
 
-      {low.length > 0 && (
-        <p
-          style={{
-            marginTop: "16px",
-            padding: "8px 12px",
-            border: "1px solid #b26a00",
-            background: "#fff6e5",
-            color: "#7a4a00",
-          }}
-        >
-          Running low: {low.map((item) => `${item} (${stock[item]} ${UNITS[item]})`).join(", ")}. Ask for more.
-        </p>
-      )}
+      <LowStock items={low.map((item) => ({ name: item, amount: stock[item], unit: UNITS[item] }))} />
 
-      <h2 style={{ marginTop: "32px" }}>Stock now</h2>
-      <table style={{ borderCollapse: "collapse", width: "100%" }}>
-        <thead>
-          <tr>
-            <th style={cell}>Item</th>
-            <th style={cell}>Amount</th>
-            <th style={cell}>Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ITEMS.map((item) => (
-            <tr key={item}>
-              <td style={cell}>{item}</td>
-              <td style={cell}>{stock[item]}</td>
-              <td style={cell}>{UNITS[item]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </main>
+      <Card title="Stock now">
+        {!desk ? (
+          <Loading />
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th className="num">Amount</th>
+                  <th>Unit</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ITEMS.map((item) => (
+                  <tr key={item}>
+                    <td>{item}</td>
+                    <td className="num">{stock[item]}</td>
+                    <td>{UNITS[item]}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </>
   );
 }
-
-const cell: React.CSSProperties = { border: "1px solid #c9d2dc", padding: "6px 8px", textAlign: "left" };

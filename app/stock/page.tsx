@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ITEMS, LOW_STOCK_LEVEL, PACKAGES, type Item } from "@/lib/ration-desk";
 import { useDesk } from "../use-desk";
+import { Banner, Card, Field, Loading, LowStock, PageHeader } from "../ui";
 
 const UNITS: Record<Item, string> = {
   flour: "kg",
@@ -21,7 +22,7 @@ export default function StockPage() {
   const { desk, save, version } = useDesk();
   const [item, setItem] = useState<string>(ITEMS[0]);
   const [quantity, setQuantity] = useState("");
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
 
   function add(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -29,11 +30,11 @@ export default function StockPage() {
 
     const result = desk.addStock(item, quantity.trim() === "" ? NaN : Number(quantity));
     if (result.ok) {
-      setMessage({ ok: true, text: `${quantity} ${UNITS[item as Item]} of ${item} added.` });
+      setMessage({ kind: "ok", text: `${quantity} ${UNITS[item as Item]} of ${item} added.` });
       setQuantity("");
       save();
     } else {
-      setMessage({ ok: false, text: result.error });
+      setMessage({ kind: "bad", text: result.error });
     }
   }
 
@@ -42,105 +43,106 @@ export default function StockPage() {
   const low = desk?.getLowStockItems() ?? [];
 
   return (
-    <main>
-      <h1>Stock</h1>
-      <p>Add what arrives. An item is running low when it is below {LOW_STOCK_LEVEL}.</p>
+    <>
+      <PageHeader
+        title="Stock"
+        intro={`Add what arrives. An item is running low when it is below ${LOW_STOCK_LEVEL}.`}
+      />
 
-      <form onSubmit={add} style={{ display: "flex", gap: "8px", alignItems: "end", flexWrap: "wrap" }}>
-        <label>
-          Item
-          <select value={item} onChange={(e) => setItem(e.target.value)}>
-            {ITEMS.map((name) => (
-              <option key={name} value={name}>
-                {name} ({UNITS[name]})
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Quantity
-          <input value={quantity} onChange={(e) => setQuantity(e.target.value)} style={{ width: "110px" }} />
-        </label>
-        <button type="submit">Add stock</button>
-      </form>
+      {/* Low stock is shown above the tables (U13). */}
+      <LowStock items={low.map((name) => ({ name, amount: stock[name], unit: UNITS[name] }))} />
 
-      {message && (
-        <p
-          role="status"
-          style={{
-            marginTop: "16px",
-            padding: "8px 12px",
-            border: `1px solid ${message.ok ? "#2e7d32" : "#c62828"}`,
-            color: message.ok ? "#2e7d32" : "#c62828",
-          }}
-        >
-          {message.text}
-        </p>
-      )}
+      <Card title="Add stock">
+        <form onSubmit={add} noValidate>
+          <div className="form-grid">
+            <div className="form-row">
+              <Field
+                id="item"
+                label="Item"
+                value={item}
+                onChange={setItem}
+                options={ITEMS.map((name) => ({ value: name, label: `${name} (${UNITS[name]})` }))}
+              />
+              <Field
+                id="quantity"
+                label="Quantity"
+                hint="A whole number above 0"
+                value={quantity}
+                onChange={setQuantity}
+              />
+            </div>
+            {message ? <Banner kind={message.kind} text={message.text} /> : null}
+            <div>
+              <button type="submit" className="btn-main">
+                Add stock
+              </button>
+            </div>
+          </div>
+        </form>
+      </Card>
 
-      {low.length > 0 && (
-        <p
-          style={{
-            marginTop: "16px",
-            padding: "8px 12px",
-            border: "1px solid #b26a00",
-            background: "#fff6e5",
-            color: "#7a4a00",
-          }}
-        >
-          Running low: {low.map((name) => `${name} (${stock[name]} ${UNITS[name]})`).join(", ")}. Ask for more.
-        </p>
-      )}
+      <Card title="What the desk has">
+        {!desk ? (
+          <Loading />
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th className="num">Amount</th>
+                  <th>Unit</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ITEMS.map((name) => {
+                  const isLow = stock[name] < LOW_STOCK_LEVEL;
+                  return (
+                    <tr key={name} className={isLow ? "low" : undefined}>
+                      <td>{name}</td>
+                      <td className="num">{stock[name]}</td>
+                      <td>{UNITS[name]}</td>
+                      <td>{isLow ? <span className="badge badge-warn">Low</span> : null}</td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
 
-      <h2 style={{ marginTop: "32px" }}>What the desk has</h2>
-      <table style={{ borderCollapse: "collapse", width: "100%" }}>
-        <thead>
-          <tr>
-            <th style={cell}>Item</th>
-            <th style={cell}>Amount</th>
-            <th style={cell}>Unit</th>
-          </tr>
-        </thead>
-        <tbody>
-          {ITEMS.map((name) => (
-            <tr key={name} style={stock[name] < LOW_STOCK_LEVEL ? { background: "#fff6e5" } : undefined}>
-              <td style={cell}>{name}</td>
-              <td style={cell}>{stock[name]}</td>
-              <td style={cell}>{UNITS[name]}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-
-      <h2 style={{ marginTop: "32px" }}>Packages</h2>
-      <table style={{ borderCollapse: "collapse", width: "100%" }}>
-        <thead>
-          <tr>
-            <th style={cell}>Package</th>
-            <th style={cell}>Family size</th>
-            {ITEMS.map((name) => (
-              <th key={name} style={cell}>
-                {name}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {PACKAGE_ROWS.map((row) => (
-            <tr key={row.name}>
-              <td style={cell}>{row.name}</td>
-              <td style={cell}>{row.members}</td>
-              {ITEMS.map((name) => (
-                <td key={name} style={cell}>
-                  {row.package[name]} {UNITS[name]}
-                </td>
+      <Card title="Packages">
+        <div className="table-scroll">
+          <table className="table-wide">
+            <thead>
+              <tr>
+                <th>Package</th>
+                <th>Family size</th>
+                {ITEMS.map((name) => (
+                  <th key={name} className="num">
+                    {name} ({UNITS[name]})
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {PACKAGE_ROWS.map((row) => (
+                <tr key={row.name}>
+                  <td>{row.name}</td>
+                  <td>{row.members}</td>
+                  {ITEMS.map((name) => (
+                    <td key={name} className="num">
+                      {row.package[name]}
+                    </td>
+                  ))}
+                </tr>
               ))}
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </main>
+            </tbody>
+          </table>
+        </div>
+      </Card>
+    </>
   );
 }
-
-const cell: React.CSSProperties = { border: "1px solid #c9d2dc", padding: "6px 8px", textAlign: "left" };
