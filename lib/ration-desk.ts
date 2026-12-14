@@ -12,6 +12,14 @@
 export const AREAS = ["Naya Nazimabad", "Orangi", "Korangi", "Lyari", "Malir"] as const;
 export const ITEMS = ["flour", "rice", "sugar", "oil", "daal"] as const;
 
+export const LOW_STOCK_LEVEL = 20; // R14: below 20 is "running low"
+
+/** R13: the packages, by family size. Small for 1 to 4 members, Large for 5 or more. */
+export const PACKAGES: Record<"small" | "large", Record<Item, number>> = {
+  small: { flour: 10, rice: 5, sugar: 2, oil: 2, daal: 2 },
+  large: { flour: 20, rice: 10, sugar: 4, oil: 4, daal: 4 },
+};
+
 export type Area = (typeof AREAS)[number];
 export type Item = (typeof ITEMS)[number];
 export type Status = "eligible" | "review" | "not_eligible";
@@ -104,7 +112,8 @@ function statusFor(income: number, members: number): Status {
 
 /** R13: the package for a family size. Used by Feature 3 later. */
 export function packageFor(members: number): Record<Item, number> {
-  throw new Error("Not built yet");
+  const familyPackage = members >= 5 ? PACKAGES.large : PACKAGES.small;
+  return { ...familyPackage }; // a copy, so a caller cannot change the table
 }
 
 /** R26: the monthly report as CSV text. Used by Feature 4 later. */
@@ -170,16 +179,27 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return state.families.find((family) => family.cnic === cnic);
     },
 
-    addStock() {
-      throw new Error("Not built yet");
+    // R12: the item must be one of the 5 and the quantity a whole number above 0.
+    addStock(item, quantity) {
+      const name = typeof item === "string" ? item : "";
+      if (!ITEMS.includes(name as Item)) {
+        return fail(`The item must be one of: ${ITEMS.join(", ")}.`);
+      }
+      if (typeof quantity !== "number" || !Number.isInteger(quantity) || quantity <= 0) {
+        return fail("Quantity must be a whole number above 0.");
+      }
+      state.stock[name as Item] += quantity; // R12, R15: a refused add never gets here
+      return { ok: true };
     },
 
+    // R11: a copy of the stock of all 5 items.
     getStock() {
-      throw new Error("Not built yet");
+      return { ...state.stock };
     },
 
+    // R14: the low items, in the order of ITEMS.
     getLowStockItems() {
-      throw new Error("Not built yet");
+      return ITEMS.filter((item) => state.stock[item] < LOW_STOCK_LEVEL);
     },
 
     distribute() {
