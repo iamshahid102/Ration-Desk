@@ -65,8 +65,18 @@ export type RationDesk = {
 type DeskState = {
   families: Family[];
   stock: Record<Item, number>;
-  rations: { cnic: string; date: string; slip: string }[];
+  rations: Ration[];
   lastSlip: number;
+};
+
+/** One ration that was given. Saved with the month and area, so the report (Feature 4) is simple. */
+type Ration = {
+  slip: string;
+  cnic: string;
+  date: string;
+  month: string;
+  area: Area;
+  package: Record<Item, number>;
 };
 
 const CNIC_PATTERN = /^\d{5}-\d{7}-\d$/; // R2
@@ -108,6 +118,14 @@ function statusFor(income: number, members: number): Status {
   if (income <= 8000 * members) return "eligible";
   if (income <= 12000 * members) return "review";
   return "not_eligible";
+}
+
+/** D3: true only for a real date written like 2026-12-14. */
+function isValidDate(date: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return false;
+  const [year, month, day] = date.split("-").map(Number);
+  const real = new Date(Date.UTC(year, month - 1, day));
+  return real.getUTCFullYear() === year && real.getUTCMonth() === month - 1 && real.getUTCDate() === day;
 }
 
 /** R13: the package for a family size. Used by Feature 3 later. */
@@ -202,12 +220,71 @@ export function createRationDesk(saved?: DeskData): RationDesk {
       return ITEMS.filter((item) => state.stock[item] < LOW_STOCK_LEVEL);
     },
 
-    distribute() {
-      throw new Error("Not built yet");
+    /**
+     * R15 to R21, O1, D3: gives one ration, or refuses at the first failing check.
+     * Nothing is changed until every check has passed.
+     */
+    distribute(cnic, date) {
+      if (typeof date !== "string" || !isValidDate(date)) {
+        return fail("This date is not valid. Use YYYY-MM-DD."); // D3
+      }
+
+      const family = state.families.find((one) => one.cnic === cnic);
+      if (!family) return fail("This family is not registered."); // R17
+
+      if (family.status === "review") {
+        return fail("This family needs a supervisor to check it. No ration yet."); // R16
+      }
+      if (family.status !== "eligible") {
+        return fail("This family is not eligible for ration."); // R16
+      }
+
+      const month = date.slice(0, 7); // R18: the calendar month, like 2026-12
+      if (state.rations.some((ration) => ration.cnic === cnic && ration.month === month)) {
+        return fail("This family already received ration this month."); // R18, O1
+      }
+
+      const familyPackage = packageFor(family.members); // R19
+      const short = ITEMS.some((item) => state.stock[item] < familyPackage[item]);
+      if (short) return fail("Not enough stock for this package."); // R19, R15
+
+      // Every check passed, so the change happens now, in one step.
+      for (const item of ITEMS) state.stock[item] -= familyPackage[item]; // R20, R15
+
+      state.lastSlip += 1; // R21
+      const slip = `SLIP-${String(state.lastSlip).padStart(4, "0")}`;
+      state.rations.push({
+        slip,
+        cnic,
+        date,
+        month,
+        area: family.area as Area,
+        package: { ...familyPackage },
+      });
+
+      return { ok: true, slip, package: { ...familyPackage } };
     },
 
-    getMonthlyReport() {
-      throw new Error("Not built yet");
+    /** R22 to R25: a report for one month (like 2026-12). It only reads the data. */
+    getMonthlyReport(month) {
+      const inMonth = state.rations.filter((ration) => ration.month === month);
+
+      const byArea = {} as Record<Area, number>; // R23: every area, 0 if nobody came
+      for (const area of AREAS) byArea[area] = 0;
+      for (const ration of inMonth) byArea[ration.area] += 1;
+
+      const stockUsed = {} as Record<Item, number>; // R24: every item, 0 if none was used
+      for (const item of ITEMS) stockUsed[item] = 0;
+      for (const ration of inMonth) {
+        for (const item of ITEMS) stockUsed[item] += ration.package[item] ?? 0;
+      }
+
+      const notServed = state.families
+        .filter((family) => family.status === "eligible") // R25: only eligible families
+        .filter((family) => !inMonth.some((ration) => ration.cnic === family.cnic))
+        .map((family) => family.cnic); // in the order they were registered
+
+      return { familiesServed: inMonth.length, byArea, stockUsed, notServed };
     },
 
     // D1: a copy, ready to save (for example in localStorage).
