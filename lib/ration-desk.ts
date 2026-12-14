@@ -134,9 +134,26 @@ export function packageFor(members: number): Record<Item, number> {
   return { ...familyPackage }; // a copy, so a caller cannot change the table
 }
 
-/** R26: the monthly report as CSV text. Used by Feature 4 later. */
+/** R26, R9: the monthly report as CSV text, with masked CNICs. It only builds text. */
 export function reportToCsv(month: string, report: MonthlyReport): string {
-  throw new Error("Not built yet");
+  const lines: string[] = [];
+
+  lines.push(`Month,${month}`);
+  lines.push(`Families served,${report.familiesServed}`);
+  lines.push("");
+
+  lines.push("Area,Families served");
+  for (const area of AREAS) lines.push(`${area},${report.byArea[area] ?? 0}`);
+  lines.push("");
+
+  lines.push("Item,Stock used");
+  for (const item of ITEMS) lines.push(`${item},${report.stockUsed[item] ?? 0}`);
+  lines.push("");
+
+  lines.push("Eligible families not served");
+  for (const cnic of report.notServed) lines.push(maskCnic(cnic)); // R9: masked only
+
+  return lines.join("\n");
 }
 
 /**
