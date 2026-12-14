@@ -1,7 +1,7 @@
 # Spec: Simple and professional screens (UI/UX)
 
 - Feature: 05 UI/UX
-- Status: Checked
+- Status: Done
 <!-- Draft = being written. Checked = you checked it against the brief. Done = merged. -->
 
 > A spec says WHAT and WHY. Do not write code, file names or libraries here.
