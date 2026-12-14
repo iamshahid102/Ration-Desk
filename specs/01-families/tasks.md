@@ -10,5 +10,5 @@
 - [x] 4 (R4, R5, R6): Add checks for area, members and income | Files: lib/ration-desk.ts | Done when: R4-*, R5-*, R6-* pass
 - [x] 5 (R7, R8): Add the duplicate CNIC check, the status (whole-number maths) and getFamily() | Files: lib/ration-desk.ts | Done when: R7-a and R8-* pass
 - [x] 6 (D1): Build getData() and make createRationDesk(saved) continue from saved data | Files: lib/ration-desk.ts | Done when: D1-a passes and all tests of this feature are green
-- [ ] 7 (R9): Build the menu and the families page (form, status or error, list with masked CNIC), saved to localStorage | Files: app/use-desk.ts, app/menu.tsx, app/families/page.tsx, app/page.tsx | Done when: registering works by hand, wrong input shows a clear message, and the list stays after refresh
-- [ ] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
+- [x] 7 (R9): Build the menu and the families page (form, status or error, list with masked CNIC), saved to localStorage | Files: app/use-desk.ts, app/menu.tsx, app/families/page.tsx, app/page.tsx | Done when: registering works by hand, wrong input shows a clear message, and the list stays after refresh
+- [x] Last: run `npm test` and `npm run build`, set the spec status to Done | Done when: both are green
