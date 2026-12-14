@@ -67,7 +67,7 @@ export function Field({
   value: string;
   onChange: (value: string) => void;
   type?: "text" | "date" | "month";
-  options?: readonly string[];
+  options?: readonly { value: string; label: string }[];
 }) {
   const hintId = hint && !error ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -87,8 +87,8 @@ export function Field({
           aria-describedby={describedBy}
         >
           {options.map((option) => (
-            <option key={option} value={option}>
-              {option}
+            <option key={option.value} value={option.value}>
+              {option.label}
             </option>
           ))}
         </select>

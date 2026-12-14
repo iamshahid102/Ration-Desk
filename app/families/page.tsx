@@ -116,7 +116,7 @@ export default function FamiliesPage() {
               error={fieldError?.field === "area" ? fieldError.text : undefined}
               value={form.area}
               onChange={(value) => change("area", value)}
-              options={AREAS}
+              options={AREAS.map((area) => ({ value: area, label: area }))}
             />
             <div className="form-row">
               <Field
