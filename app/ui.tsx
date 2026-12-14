@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 import type { Status } from "@/lib/ration-desk";
 
 /** The page name and one short line under it (U1, U23). */
@@ -59,6 +59,7 @@ export function Field({
   onChange,
   type = "text",
   options,
+  inputRef,
 }: {
   id: string;
   label: string;
@@ -68,6 +69,7 @@ export function Field({
   onChange: (value: string) => void;
   type?: "text" | "date" | "month";
   options?: readonly { value: string; label: string }[];
+  inputRef?: RefObject<HTMLInputElement | null>;
 }) {
   const hintId = hint && !error ? `${id}-hint` : undefined;
   const errorId = error ? `${id}-error` : undefined;
@@ -95,6 +97,7 @@ export function Field({
       ) : (
         <input
           id={id}
+          ref={inputRef}
           type={type}
           value={value}
           onChange={(event) => onChange(event.target.value)}
