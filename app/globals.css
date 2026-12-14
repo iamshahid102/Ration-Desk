@@ -311,6 +311,20 @@ tr.low td {
   background: var(--warn-bg);
 }
 
+/* One row at the top of a screen, for example month and download (U15). */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: flex-end;
+  margin-bottom: 24px;
+}
+
+.toolbar .field {
+  margin: 0;
+  min-width: 200px;
+}
+
 /* Big number on the report (U15). */
 .big-number {
   margin: 0;

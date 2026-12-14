@@ -59,7 +59,7 @@ The look is: white cards on a light grey page, one green accent, dark grey text,
 - U12: Status is never shown as `not_eligible`. It is shown as a badge with text "Eligible" (green), "Review" (amber) or "Not eligible" (red). The word is always there, so colour is not the only signal.
 - U13: When an item is running low, an amber banner at the top of the screen says which items are low and how much is left. The low rows in the stock table also get a light amber background and the word "Low".
 - U14: After a ration is given, a slip card is shown in place of the form banner. It shows the slip number in large text, then the family name, the masked CNIC, the area, the date, the package and the 5 items. The CNIC field is cleared and ready for the next family.
-- U15: The report screen shows the month picker and the "Download CSV" button in one row at the top. Then it shows the families served as one big green number, then the by-area table, the stock-used table and the not-served list, each in its own card with a title.
+- U15: The report screen shows the month picker and the green "Download CSV" button in one row at the top (it is the main button of this screen, U6). Then it shows the families served as one big green number, then the by-area table, the stock-used table and the not-served list, each in its own card with a title.
 - U16: An empty list shows one short line, for example "No family registered yet. Register the first family above." An empty report still shows every table with 0.
 - U17: On a phone (screen narrower than 640px) the menu stays on one line and can be scrolled sideways. Cards take the full width, tables scroll inside their own card, and no text is cut.
 - U18: The screen works with the keyboard only: every field and button can be reached with Tab, the focus ring is a thick green outline, and the Enter key sends the form.
@@ -139,3 +139,4 @@ These are checked by eye and by keyboard, not by an automated test. Features 1 t
 
 ## 8. Change log
 - v1 (2026-12-14): first version, from the lead's request
+- v2 (2026-12-14): U15 says the "Download CSV" button is green, so the screen has exactly one main button (U6)

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { AREAS, ITEMS, maskCnic, reportToCsv, type Item } from "@/lib/ration-desk";
 import { useDesk } from "../use-desk";
+import { Card, Field, Loading, PageHeader } from "../ui";
 
 const UNITS: Record<Item, string> = {
   flour: "kg",
@@ -36,89 +37,97 @@ export default function ReportPage() {
   }
 
   return (
-    <main>
-      <h1>Monthly report</h1>
+    <>
+      <PageHeader title="Monthly report" intro="Choose a month. The numbers below are for that month only." />
 
-      <label>
-        Month
-        <input type="month" value={month} onChange={(e) => setMonth(e.target.value)} />
-      </label>
+      {/* Month and download on one row (U15). */}
+      <div className="toolbar">
+        <Field id="month" label="Month" type="month" value={month} onChange={setMonth} />
+        <div>
+          <button type="button" className="btn-main" onClick={download}>
+            Download CSV
+          </button>
+        </div>
+      </div>
 
       {!report ? (
-        <p>Loading the desk data...</p>
+        <Loading />
       ) : (
         <>
-          <h2 style={{ marginTop: "24px" }}>Families served: {report.familiesServed}</h2>
+          <Card title="Families served">
+            <p className="big-number">{report.familiesServed}</p>
+          </Card>
 
-          <h3 style={{ marginTop: "24px" }}>By area</h3>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
-            <thead>
-              <tr>
-                <th style={cell}>Area</th>
-                <th style={cell}>Families served</th>
-              </tr>
-            </thead>
-            <tbody>
-              {AREAS.map((area) => (
-                <tr key={area}>
-                  <td style={cell}>{area}</td>
-                  <td style={cell}>{report.byArea[area]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h3 style={{ marginTop: "24px" }}>Stock used</h3>
-          <table style={{ borderCollapse: "collapse", width: "100%" }}>
-            <thead>
-              <tr>
-                <th style={cell}>Item</th>
-                <th style={cell}>Stock used</th>
-                <th style={cell}>Unit</th>
-              </tr>
-            </thead>
-            <tbody>
-              {ITEMS.map((item) => (
-                <tr key={item}>
-                  <td style={cell}>{item}</td>
-                  <td style={cell}>{report.stockUsed[item]}</td>
-                  <td style={cell}>{UNITS[item]}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-
-          <h3 style={{ marginTop: "24px" }}>Eligible families not served this month</h3>
-          {report.notServed.length === 0 ? (
-            <p>Every eligible family got ration this month.</p>
-          ) : (
-            <table style={{ borderCollapse: "collapse", width: "100%" }}>
-              <thead>
-                <tr>
-                  <th style={cell}>Name</th>
-                  <th style={cell}>CNIC</th>
-                </tr>
-              </thead>
-              <tbody>
-                {report.notServed.map((cnic) => (
-                  <tr key={cnic}>
-                    <td style={cell}>{desk?.getFamily(cnic)?.name ?? "Unknown"}</td>
-                    <td style={cell}>{maskCnic(cnic)}</td>
+          <Card title="By area">
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Area</th>
+                    <th className="num">Families served</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          )}
+                </thead>
+                <tbody>
+                  {AREAS.map((area) => (
+                    <tr key={area}>
+                      <td>{area}</td>
+                      <td className="num">{report.byArea[area]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
 
-          <p style={{ marginTop: "24px" }}>
-            <button type="button" onClick={download}>
-              Download CSV
-            </button>
-          </p>
+          <Card title="Stock used">
+            <div className="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Item</th>
+                    <th className="num">Stock used</th>
+                    <th>Unit</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {ITEMS.map((item) => (
+                    <tr key={item}>
+                      <td>{item}</td>
+                      <td className="num">{report.stockUsed[item]}</td>
+                      <td>{UNITS[item]}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </Card>
+
+          <Card title="Eligible families not served this month">
+            {report.notServed.length === 0 ? (
+              <p>Every eligible family got ration this month.</p>
+            ) : (
+              <div className="table-scroll">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Name</th>
+                      <th>CNIC</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {report.notServed.map((cnic) => (
+                      <tr key={cnic}>
+                        <td>{desk?.getFamily(cnic)?.name ?? "Unknown"}</td>
+                        <td>{maskCnic(cnic)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </Card>
         </>
       )}
-    </main>
+    </>
   );
 }
-
-const cell: React.CSSProperties = { border: "1px solid #c9d2dc", padding: "6px 8px", textAlign: "left" };
