@@ -1,8 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { AREAS, maskCnic, type Family, type Status } from "@/lib/ration-desk";
+import { AREAS, maskCnic, type Family } from "@/lib/ration-desk";
 import { useDesk } from "../use-desk";
+import { Banner, Card, Field, Loading, PageHeader, StatusBadge } from "../ui";
 
 const EMPTY_FORM = {
   name: "",
@@ -13,19 +14,35 @@ const EMPTY_FORM = {
   income: "",
 };
 
-const STATUS_TEXT: Record<Status, string> = {
-  eligible: "Eligible: this family can get ration.",
-  review: "Review: a supervisor must check this family. No ration yet.",
-  not_eligible: "Not eligible: this family cannot get ration.",
+type FormField = keyof typeof EMPTY_FORM;
+
+const STATUS_TEXT: Record<string, string> = {
+  eligible: "This family can get ration.",
+  review: "A supervisor must check this family. No ration yet.",
+  not_eligible: "This family cannot get ration.",
 };
+
+/** Which field a refusal belongs to. Only a screen helper; the rules stay in lib/ (U7). */
+function fieldForError(text: string): FormField | null {
+  if (text.startsWith("Please enter the name")) return "name";
+  if (text.startsWith("CNIC must look")) return "cnic";
+  if (text.startsWith("Phone must")) return "phone";
+  if (text.startsWith("Area must")) return "area";
+  if (text.startsWith("Family members")) return "members";
+  if (text.startsWith("Monthly income")) return "income";
+  return null; // for example "This CNIC is already registered." goes in the banner (U8-a)
+}
 
 export default function FamiliesPage() {
   const { desk, save, version } = useDesk();
   const [form, setForm] = useState(EMPTY_FORM);
-  const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
+  const [fieldError, setFieldError] = useState<{ field: FormField; text: string } | null>(null);
+  const [message, setMessage] = useState<{ kind: "ok" | "bad"; text: string } | null>(null);
 
-  function change(field: keyof typeof EMPTY_FORM, value: string) {
+  function change(field: FormField, value: string) {
     setForm((old) => ({ ...old, [field]: value }));
+    // The field message goes away when that field changes (U7-b).
+    setFieldError((old) => (old && old.field === field ? null : old));
   }
 
   function register(event: React.FormEvent<HTMLFormElement>) {
@@ -42,11 +59,19 @@ export default function FamiliesPage() {
     });
 
     if (result.ok) {
-      setMessage({ ok: true, text: `Family saved. ${STATUS_TEXT[result.status]}` });
+      setMessage({ kind: "ok", text: `Family saved. ${STATUS_TEXT[result.status] ?? ""}` });
+      setFieldError(null);
       setForm(EMPTY_FORM);
       save();
     } else {
-      setMessage({ ok: false, text: result.error });
+      const field = fieldForError(result.error);
+      if (field) {
+        setFieldError({ field, text: result.error });
+        setMessage(null);
+      } else {
+        setFieldError(null);
+        setMessage({ kind: "bad", text: result.error });
+      }
     }
   }
 
@@ -55,87 +80,106 @@ export default function FamiliesPage() {
   void version; // the list is redrawn after every save()
 
   return (
-    <main>
-      <h1>Families</h1>
-      <p>Register a family. The desk decides from the income per person.</p>
+    <>
+      <PageHeader title="Families" intro="Register a family. The desk decides from the income per person." />
 
-      <form onSubmit={register} style={{ display: "grid", gap: "8px", maxWidth: "420px" }}>
-        <label>
-          Name of the head of the family
-          <input value={form.name} onChange={(e) => change("name", e.target.value)} />
-        </label>
-        <label>
-          CNIC (like 42101-1234567-1)
-          <input value={form.cnic} onChange={(e) => change("cnic", e.target.value)} />
-        </label>
-        <label>
-          Phone (like 03001234567)
-          <input value={form.phone} onChange={(e) => change("phone", e.target.value)} />
-        </label>
-        <label>
-          Area
-          <select value={form.area} onChange={(e) => change("area", e.target.value)}>
-            {AREAS.map((area) => (
-              <option key={area} value={area}>
-                {area}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Family members (1 to 20)
-          <input value={form.members} onChange={(e) => change("members", e.target.value)} />
-        </label>
-        <label>
-          Monthly income of the whole family (rupees)
-          <input value={form.income} onChange={(e) => change("income", e.target.value)} />
-        </label>
-        <button type="submit">Register</button>
-      </form>
+      <Card title="Register a family">
+        <form onSubmit={register} noValidate>
+          <div className="form-grid">
+            <Field
+              id="name"
+              label="Name of the head of the family"
+              hint="For example Rashid Ali"
+              error={fieldError?.field === "name" ? fieldError.text : undefined}
+              value={form.name}
+              onChange={(value) => change("name", value)}
+            />
+            <Field
+              id="cnic"
+              label="CNIC"
+              hint="Like 42101-1234567-1"
+              error={fieldError?.field === "cnic" ? fieldError.text : undefined}
+              value={form.cnic}
+              onChange={(value) => change("cnic", value)}
+            />
+            <Field
+              id="phone"
+              label="Phone"
+              hint="Like 03001234567"
+              error={fieldError?.field === "phone" ? fieldError.text : undefined}
+              value={form.phone}
+              onChange={(value) => change("phone", value)}
+            />
+            <Field
+              id="area"
+              label="Area"
+              error={fieldError?.field === "area" ? fieldError.text : undefined}
+              value={form.area}
+              onChange={(value) => change("area", value)}
+              options={AREAS}
+            />
+            <div className="form-row">
+              <Field
+                id="members"
+                label="Family members"
+                hint="A whole number from 1 to 20"
+                error={fieldError?.field === "members" ? fieldError.text : undefined}
+                value={form.members}
+                onChange={(value) => change("members", value)}
+              />
+              <Field
+                id="income"
+                label="Monthly income (rupees)"
+                hint="The whole family, a whole number"
+                error={fieldError?.field === "income" ? fieldError.text : undefined}
+                value={form.income}
+                onChange={(value) => change("income", value)}
+              />
+            </div>
+            {message ? <Banner kind={message.kind} text={message.text} /> : null}
+            <div>
+              <button type="submit" className="btn-main">
+                Register family
+              </button>
+            </div>
+          </div>
+        </form>
+      </Card>
 
-      {message && (
-        <p
-          role="status"
-          style={{
-            marginTop: "16px",
-            padding: "8px 12px",
-            border: `1px solid ${message.ok ? "#2e7d32" : "#c62828"}`,
-            color: message.ok ? "#2e7d32" : "#c62828",
-          }}
-        >
-          {message.text}
-        </p>
-      )}
-
-      <h2 style={{ marginTop: "32px" }}>Registered families</h2>
-      {families.length === 0 ? (
-        <p>No family registered yet.</p>
-      ) : (
-        <table style={{ borderCollapse: "collapse", width: "100%" }}>
-          <thead>
-            <tr>
-              <th style={cell}>Name</th>
-              <th style={cell}>CNIC</th>
-              <th style={cell}>Area</th>
-              <th style={cell}>Members</th>
-              <th style={cell}>Status</th>
-            </tr>
-          </thead>
-          <tbody>
-            {families.map((family) => (
-              <tr key={family.cnic}>
-                <td style={cell}>{family.name}</td>
-                <td style={cell}>{maskCnic(family.cnic)}</td>
-                <td style={cell}>{family.area}</td>
-                <td style={cell}>{family.members}</td>
-                <td style={cell}>{family.status.replace("_", " ")}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </main>
+      <Card title="Registered families">
+        {!desk ? (
+          <Loading />
+        ) : families.length === 0 ? (
+          <p>No family registered yet. Register the first family in the form above.</p>
+        ) : (
+          <div className="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>CNIC</th>
+                  <th>Area</th>
+                  <th className="num">Members</th>
+                  <th>Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                {families.map((family) => (
+                  <tr key={family.cnic}>
+                    <td>{family.name}</td>
+                    <td>{maskCnic(family.cnic)}</td>
+                    <td>{family.area}</td>
+                    <td className="num">{family.members}</td>
+                    <td>
+                      <StatusBadge status={family.status} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </Card>
+    </>
   );
 }
-
-const cell: React.CSSProperties = { border: "1px solid #c9d2dc", padding: "6px 8px", textAlign: "left" };
