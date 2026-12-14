@@ -115,7 +115,7 @@ export default function StockPage() {
 
       <Card title="Packages">
         <div className="table-scroll">
-          <table>
+          <table className="table-wide">
             <thead>
               <tr>
                 <th>Package</th>
